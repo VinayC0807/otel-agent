@@ -46,6 +46,8 @@ kubectl apply -f k8s/grafana.yaml
 kubectl rollout status deployment/grafana -n observability
 kubectl port-forward -n observability --address 0.0.0.0 svc/grafana 3000:3000
 
+datasource in grafana: http://tempo.observability.svc.cluster.local:3200
+
 
 
 Why does OpenTelemetry Operator need cert-manager?
