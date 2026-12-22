@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+      annotations:
+        instrumentation.opentelemetry.io/inject-python: "python-instrumentation"
+        resource.opentelemetry.io/service.name: "order-service"
+    spec:
+      containers:
+        - name: order-service
+          image: python:3.11-slim
+          workingDir: /app
+          command: ["/bin/sh", "-c"]
+          args:
+            - pip install --no-cache-dir -r requirements.txt && python app.py
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PAYMENT_URL
+              value: http://payment-service.observability.svc.cluster.local:8080/charge
+          volumeMounts:
+            - name: app-code
+              mountPath: /app
+      volumes:
+        - name: app-code
+          configMap:
+            name: order-app
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: observability
+spec:
+  selector:
+    app: order-service
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
