@@ -45,8 +45,18 @@ curl http://localhost:3200/ready
 kubectl apply -f k8s/grafana.yaml
 kubectl rollout status deployment/grafana -n observability
 kubectl port-forward -n observability --address 0.0.0.0 svc/grafana 3000:3000
-
+=====================================================================================
 datasource in grafana: http://tempo.observability.svc.cluster.local:3200
+
+Query	What it checks
+{}	All traces
+"{ resource.service.name = ""order-service"" }"	Traces from order-service
+"{ resource.service.name = ""payment-service"" }"	Traces from payment-service
+"{ span.http.method = ""GET"" }"	HTTP GET spans
+"{ span.http.method = ""POST"" }"	HTTP POST spans
+{ span.http.status_code = 500 }	HTTP 500 error spans
+{ status = error }	Spans with error status
+{ duration > 500ms }	Slow spans
 
 
 
