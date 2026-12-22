@@ -39,8 +39,13 @@ kubectl get pods,svc -n observability
 kubectl apply -f k8s/tempo.yaml
 kubectl rollout status deployment/tempo -n observability
 kubectl get pods,svc -n observability
-kubectl port-forward -n observability svc/tempo 3200:3200
+kubectl port-forward -n observability --address 0.0.0.0 svc/tempo 3200:3200
 curl http://localhost:3200/ready
+
+kubectl apply -f k8s/grafana.yaml
+kubectl rollout status deployment/grafana -n observability
+kubectl port-forward -n observability --address 0.0.0.0 svc/grafana 3000:3000
+
 
 
 Why does OpenTelemetry Operator need cert-manager?
