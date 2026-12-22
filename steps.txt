@@ -1,0 +1,59 @@
+kubectl create namespace observability
+kubectl get pods -n cert-manager
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.22.0/cert-manager.yaml
+kubectl get pods -n cert-manager -w
+kubectl apply -f https://github.com/open-telemetry/opentelemetry-operator/releases/latest/download/opentelemetry-operator.yaml
+kubectl get pods -n opentelemetry-operator-system
+kubectl get crd | grep opentelemetry
+kubectl apply -f k8s/instrumentation.yaml
+kubectl get instrumentation -n observability
+kubectl create configmap order-app \
+  --from-file=app.py=app/order-service/app.py \
+  --from-file=requirements.txt=app/order-service/requirements.txt \
+  -n observability \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl create configmap payment-app \
+  --from-file=app.py=app/payment-service/app.py \
+  --from-file=requirements.txt=app/payment-service/requirements.txt \
+  -n observability \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl get configmap -n observability
+kubectl apply -f k8s/payment-service.yaml
+kubectl apply -f k8s/order-service.yaml
+kubectl rollout status deployment/payment-service -n observability
+kubectl rollout status deployment/order-service -n observability
+kubectl get pods -n observability
+kubectl describe pod -n observability \
+  -l app=order-service
+kubectl describe pod -n observability \
+  -l app=payment-service
+kubectl port-forward -n observability --address 0.0.0.0 svc/order-service 8080:8080
+curl http://localhost:8080/order
+kubectl port-forward -n observability --address 0.0.0.0 svc/grafana 3000:3000
+kubectl apply -f k8s/otel-collector.yaml
+
+kubectl rollout status deployment/otel-collector \
+  -n observability
+
+kubectl get pods,svc -n observability
+kubectl apply -f k8s/tempo.yaml
+kubectl rollout status deployment/tempo -n observability
+kubectl get pods,svc -n observability
+kubectl port-forward -n observability svc/tempo 3200:3200
+curl http://localhost:3200/ready
+
+
+Why does OpenTelemetry Operator need cert-manager?
+When you install the OpenTelemetry Operator, Kubernetes creates an admission webhook.
+
+The webhook intercepts certain Kubernetes API requests, such as creating or updating application Pods.
+
+For example, when you deploy:
+metadata:
+  annotations:
+    instrumentation.opentelemetry.io/inject-python: "python-instrumentation"
+
+
+The Operator's webhook helps validate and process the instrumentation injection request.
+
+Kubernetes communicates with admission webhooks over HTTPS, so TLS certificates are required.
